@@ -37,6 +37,7 @@ def init_db():
         );
         """)
         db.commit()
+init_db()
 
 def current_month():
     return date.today().strftime("%Y-%m")
