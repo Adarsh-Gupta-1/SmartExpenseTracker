@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SpendWise{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <div>
+        <div class="eyebrow">YOUR MONEY, IN FOCUS</div>
+        <h1>Expense dashboard</h1>
+        <p>Understand where your money goes, one transaction at a time.</p>
+    </div>
+    <a class="button primary" href="{{ url_for('add_expense') }}">＋ Add expense</a>
+</section>
+<section class="toolbar">
+    <form method="get" action="{{ url_for('dashboard') }}" class="month-form">
+        <label for="month">Viewing month</label>
+        <input id="month" type="month" name="month" value="{{ month }}">
+        <button class="button secondary">Go</button>
+    </form>
+    <a class="button secondary" href="{{ url_for('export_csv', month=month) }}">↓ Export CSV</a>
+</section>
+<section class="stats">
+    <article class="stat-card">
+        <div class="stat-label">TOTAL SPENT</div>
+        <div class="stat-value">₹{{ "%.2f"|format(total) }}</div>
+        <div class="stat-foot">In {{ month }}</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-label">TRANSACTIONS</div>
+        <div class="stat-value">{{ count }}</div>
+        <div class="stat-foot">Recorded this month</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-label">MONTHLY BUDGET</div>
+        <div class="stat-value">{% if budget %}₹{{ "%.2f"|format(budget) }}{% else %}Not set{% endif %}</div>
+        <div class="stat-foot">{% if remaining is not none %}{% if remaining >= 0 %}₹{{ "%.2f"|format(remaining) }} remaining{% else %}₹{{ "%.2f"|format(-remaining) }} over budget{% endif %}{% else %}Set a limit to track spending{% endif %}</div>
+    </article>
+</section>
+<section class="content-grid">
+    <article class="card budget-card">
+        <div class="card-heading">
+            <div>
+                <div class="eyebrow">SPENDING LIMIT</div>
+                <h2>Monthly budget</h2>
+            </div>
+            <span class="icon-chip">◎</span>
+        </div>
+        <form method="post" action="{{ url_for('save_budget') }}" class="budget-form">
+            <input type="hidden" name="month" value="{{ month }}">
+            <label for="budget">Budget amount (₹)</label>
+            <div class="input-action">
+                <input id="budget" type="number" name="amount" min="0" step="0.01" value="{{ '%.2f'|format(budget) if budget else '' }}" placeholder="e.g. 10000" required>
+                <button class="button primary">Save budget</button>
+            </div>
+        </form>
+        {% if budget %}
+      
+        <div class="progress-meta">
+            <span>Budget used</span>
+            <strong>{{ "%.0f"|format(percent) }}%</strong>
+        </div>
+        <div class="progress">
+            <div style="width:{{ percent }}%"></div>
+        </div>
+        {% if total > budget %}<p class="over-note">You have crossed this month's budget.</p>{% else %}<p class="muted small">Keep an eye on your remaining balance.</p>{% endif %}
+    {% else %}<p class="muted small">Add a monthly limit to see your spending progress.</p>{% endif %}
+  
+    </article>
+    <article class="card category-card">
+        <div class="card-heading">
+            <div>
+                <div class="eyebrow">WHERE IT GOES</div>
+                <h2>Category breakdown</h2>
+            </div>
+            <span class="icon-chip">▥</span>
+        </div>
+        {% if categories %}
+      {% for item in categories %}
+      
+        <div class="category-row">
+            <div class="category-top">
+                <span>{{ item.category }}</span>
+                <strong>₹{{ "%.2f"|format(item.total) }}</strong>
+            </div>
+            <div class="mini-track">
+                <div style="width:{{ (item.total / total * 100) if total else 0 }}%"></div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}<div class="empty">No expenses for this month yet.</div>{% endif %}
+  
+    </article>
+</section>
+<section class="card transactions">
+    <div class="card-heading">
+        <div>
+            <div class="eyebrow">TRANSACTION HISTORY</div>
+            <h2>Expenses for {{ month }}</h2>
+        </div>
+        <span class="count-pill">{{ expenses|length }} records</span>
+    </div>
+    {% if expenses %}
+  
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>DESCRIPTION</th>
+                    <th>CATEGORY</th>
+                    <th>DATE</th>
+                    <th>AMOUNT</th>
+                    <th class="actions-head">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in expenses %}
+  
+                <tr>
+                    <td>
+                        <div class="expense-title">{{ e.title }}</div>{% if e.notes %}<div class="expense-note">{{ e.notes }}</div>{% endif %}
+                    </td>
+                    <td>
+                        <span class="category-pill">{{ e.category }}</span>
+                    </td>
+                    <td>{{ e.expense_date }}</td>
+                    <td class="amount">₹{{ "%.2f"|format(e.amount) }}</td>
+                    <td class="actions">
+                        <a href="{{ url_for('edit_expense', expense_id=e.id) }}">Edit</a>
+                        <form method="post" action="{{ url_for('delete_expense', expense_id=e.id) }}" onsubmit="return confirm('Delete this expense?')">
+                            <button type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+  
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty large">
+        No expenses recorded for this month.<br>
+        <a href="{{ url_for('add_expense') }}">Add your first expense →</a>
+    </div>
+    {% endif %}
+
+</section>
+{% endblock %}
+
